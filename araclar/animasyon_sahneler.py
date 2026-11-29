@@ -5,6 +5,10 @@ Sahne alanı (stage): üst 175px başlık bandına, alt ~%40 altyazıya bırakı
 Kullanım: python3 animasyon_sahneler.py <sahne> <cikti.mp4> [T] [fps] [W] [H]
 Sahneler: arac operasyon haritalama hedef hacker korunma yorum kapanis
           dron avcidron jet fabrika kure usb fidye kripto telefon sebeke
+          kablo veri webkamera solucan hata404 buzdagi  (İnternetin Bilinmeyen Hikâyeleri)
+
+Çıktı .png ise video yerine tek örnek kare yazılır (döngünün ~%30'u):
+  python3 animasyon_sahneler.py kablo kare.png 8 25 1080 1920
 """
 import sys, math, subprocess
 import numpy as np
@@ -239,15 +243,185 @@ def sc_sebeke(d,ph):  # elektrik şebekesi: direkler + sönen ışıklar (blacko
         for wy in (GY-62,GY-38):
             for wx in (x+14,x+42): d.rectangle([wx,wy,wx+16,wy+18],fill=col)
 
+# ---- İnternetin Bilinmeyen Hikâyeleri sahneleri ----
+# Hepsi çözünürlükten bağımsız: S ölçek katsayısı, yerleşim sahne kutusuna (TOP..GY) göre.
+# Dikey (1080x1920) ve yatay (1920x1080) kadrajda da sahne alanında kalır.
+TOP=int(H*0.09)+60 if H>W else 175  # dikeyde üst bant (H*0.09) + diş payı
+S=min(W,H)/1080.0
+VERT=H>W
+def FM(s): return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',max(8,int(s)))
+def _tc(d,x,y,txt,font,fill):  # yatay ortalı metin
+    w=d.textlength(txt,font=font); d.text((x-w/2,y),txt,font=font,fill=fill)
+def _u(ph): return (ph/(2*math.pi))%1.0
+
+def sc_kablo(d,ph):  # okyanus altı fiber kablo: dalgalar, deniz tabanı, ışık darbeleri, köpek balığı
+    sy=TOP+int(60*S); by=GY-int(40*S)
+    for k in range(3):  # su yüzeyi dalgaları
+        pts=[(x,sy+k*int(14*S)+int(8*S*math.sin(x/(90*S)+ph+k))) for x in range(0,W+20,20)]
+        d.line(pts,fill=(0,180,255,120-k*35),width=max(2,int(3*S)))
+    for i in range(7):  # ışık hüzmeleri
+        x=int(W*(0.08+i*0.14)+30*S*math.sin(ph+i)); a=int(18+14*abs(math.sin(ph+i*0.7)))
+        d.polygon([(x,sy),(x+int(40*S),sy),(x+int(120*S),by),(x+int(20*S),by)],fill=(0,180,255,a))
+    tb=[(x,by+int(14*S*math.sin(x/(160*S)))) for x in range(0,W+20,20)]  # deniz tabanı
+    d.polygon(tb+[(W,GY+int(40*S)),(0,GY+int(40*S))],fill=(18,24,22,255)); d.line(tb,fill=GREEN+(70,),width=2)
+    cy=lambda x: by-int(10*S)+int(14*S*math.sin(x/(160*S)))
+    cab=[(x,cy(x)) for x in range(0,W+20,20)]
+    d.line(cab,fill=(60,70,66,255),width=max(6,int(12*S))); d.line(cab,fill=GREEN+(110,),width=max(2,int(3*S)))
+    for k in range(5):  # veri darbeleri (dikişsiz döngü)
+        x=((_u(ph)+k/5)%1.0)*W; y=cy(x)
+        for t in range(6):
+            xx=x-t*18*S; d.ellipse([xx-7*S+t*S,cy(xx)-7*S+t*S,xx+7*S-t*S,cy(xx)+7*S-t*S],fill=(GREEN if k%2 else ORANGE)+(230-t*35,))
+    # köpek balığı (kabloları ısırdığıyla ünlü) yavaşça geçer
+    fx=int(W*1.15-W*1.3*_u(ph)); fy=int((sy+by)/2+30*S*math.sin(ph*2)); s=S*1.2
+    d.polygon([(fx-110*s,fy),(fx-40*s,fy-28*s),(fx+60*s,fy-20*s),(fx+110*s,fy),(fx+60*s,fy+18*s),(fx-40*s,fy+22*s)],fill=(10,14,13,255),outline=GREEN+(120,))
+    d.polygon([(fx-10*s,fy-24*s),(fx+20*s,fy-70*s),(fx+34*s,fy-22*s)],fill=(10,14,13,255),outline=GREEN+(120,))
+    d.polygon([(fx+100*s,fy),(fx+150*s,fy-40*s),(fx+138*s,fy),(fx+150*s,fy+40*s)],fill=(10,14,13,255),outline=GREEN+(120,))
+    d.ellipse([fx-82*s,fy-8*s,fx-72*s,fy+2*s],fill=ORANGE+(220,))
+    for i in range(9):  # kabarcıklar
+        u=(_u(ph)+i/9)%1.0; bx=int(W*((i*0.113)%1.0)+10*S*math.sin(ph*3+i)); byy=int(by-(by-sy)*u); r=(3+i%3*2)*S
+        d.ellipse([bx-r,byy-r,bx+r,byy+r],outline=(0,180,255,int(160*(1-u))),width=2)
+    _tc(d,W//2,by+int(48*S),'DENİZ ALTI FİBER KABLO',FM(30*S),GREEN+(170,))
+
+def sc_veri(d,ph):  # veri merkezi: raf sıraları, yanıp sönen LED'ler, soğutma akışı
+    ground(d); n=4 if VERT else 6; rw=int((W*0.84)/n); x0=int(W*0.08); rh=int((GY-TOP)*0.80); ry=GY-rh
+    for i in range(n):
+        x=x0+i*rw+int(rw*0.08); w=int(rw*0.84)
+        d.rectangle([x,ry,x+w,GY],fill=(13,18,16,255),outline=GREEN+(110,),width=2)
+        slots=int(rh/(34*S))
+        for j in range(slots):
+            yy=ry+int(10*S)+j*int(34*S); d.rectangle([x+int(8*S),yy,x+w-int(8*S),yy+int(26*S)],fill=(20,27,24,255),outline=(47,59,53,255))
+            for k in range(3):
+                on=math.sin(ph*(2+((i*7+j*3+k)%4))+i*1.3+j*0.7+k*2.1)>0.2
+                col=(ORANGE if (i*3+j+k)%11==0 else GREEN)+((230 if on else 40),)
+                lx=x+w-int((20+k*16)*S); d.ellipse([lx-4*S,yy+9*S,lx+4*S,yy+17*S],fill=col)
+            d.line([x+int(16*S),yy+int(13*S),x+int(w*0.45),yy+int(13*S)],fill=GREEN+(40,),width=2)
+    for k in range(8):  # soğuk hava akışı (mavi oklar zeminden)
+        u=(_u(ph)+k/8)%1.0; x=x0+int((k%n+0.98)*rw); y=GY-int(rh*u)
+        d.line([x,y,x,y-int(30*S)],fill=(0,180,255,int(170*(1-u))),width=max(2,int(3*S)))
+        d.polygon([(x-6*S,y-int(24*S)),(x+6*S,y-int(24*S)),(x,y-int(36*S))],fill=(0,180,255,int(170*(1-u))))
+    _tc(d,W//2,TOP+int(10*S),'VERİ MERKEZİ',FM(34*S),GREEN+(190,))
+
+def sc_webkamera(d,ph):  # Cambridge "Trojan Room" kahve makinesi ve ilk web kamerası (1991)
+    ground(d); u=_u(ph); lvl=0.5+0.5*math.cos(ph)  # kahve seviyesi boşalır, tekrar dolar
+    if VERT: mx,my=int(W*0.5),GY; fx,fy,fw,fh=int(W*0.14),TOP+int(40*S),int(W*0.72),int((GY-TOP)*0.36)
+    else:    mx,my=int(W*0.30),GY; fx,fy,fw,fh=int(W*0.52),TOP+int(60*S),int(W*0.38),int((GY-TOP)*0.70)
+    s=S*(1.0 if VERT else 1.2)
+    d.rectangle([mx-120*s,my-260*s,mx+120*s,my],fill=(16,22,20,255),outline=GREEN+(150,),width=3)  # makine gövdesi
+    d.rectangle([mx-120*s,my-300*s,mx+120*s,my-260*s],fill=(22,30,27,255),outline=GREEN+(150,),width=3)
+    pot=[(mx-70*s,my-150*s),(mx+70*s,my-150*s),(mx+86*s,my-20*s),(mx-86*s,my-20*s)]
+    top_y=my-20*s-(130*s)*lvl
+    hw=70*s+16*s*(top_y-(my-150*s))/(130*s)
+    d.polygon([(mx-hw,top_y),(mx+hw,top_y),(mx+86*s,my-20*s),(mx-86*s,my-20*s)],fill=(70,40,20,255))
+    d.rectangle([mx-40*s,my-162*s,mx+40*s,my-150*s],fill=(30,36,33,255),outline=GREEN+(200,))  # kapak
+    d.polygon(pot,outline=GREEN+(200,)); d.arc([mx+60*s,my-130*s,mx+130*s,my-50*s],-90,90,fill=GREEN+(200,),width=max(2,int(5*s)))
+    for k in range(3):  # buhar
+        uu=(u+k/3)%1.0; sx=mx-30*s+k*30*s+10*s*math.sin(ph*2+k); syy=my-310*s-uu*90*s
+        d.ellipse([sx-8*s,syy-8*s,sx+8*s,syy+8*s],outline=(200,210,205,int(120*(1-uu))),width=2)
+    cxm,cym=(mx+170*s,my-330*s) if not VERT else (mx+150*s,my-380*s)  # kamera duvarda
+    d.rectangle([cxm-40*s,cym-24*s,cxm+40*s,cym+24*s],fill=(20,27,24,255),outline=GREEN+(200,),width=3)
+    d.ellipse([cxm-62*s,cym-16*s,cxm-34*s,cym+16*s],fill=(5,6,6,255),outline=GREEN+(200,),width=3)
+    if math.sin(ph*6)>0: d.ellipse([cxm+20*s,cym-16*s,cxm+32*s,cym-4*s],fill=(255,60,50,255))
+    for tx,ty in ((mx-90*s,my-160*s),(mx+90*s,my-20*s)): d.line([cxm-62*s,cym,tx,ty],fill=GREEN+(45,),width=2)  # görüş alanı
+    # bilgisayar ekranında gri tonlu, düşük çözünürlüklü canlı görüntü
+    d.rectangle([fx,fy,fx+fw,fy+fh],fill=(10,14,13,255),outline=GREEN+(170,),width=3)
+    d.rectangle([fx,fy,fx+fw,fy+int(34*S)],fill=(22,30,27,255)); d.text((fx+int(12*S),fy+int(6*S)),'XCoffee  128x128',font=FM(20*S),fill=GREEN+(200,))
+    px0,py0=fx+int(24*S),fy+int(50*S); pw,phh=fw-int(48*S),fh-int(70*S); cell=max(6,int(min(pw,phh)/16))
+    for gy in range(0,phh-cell+1,cell):
+        for gx in range(0,pw-cell+1,cell):
+            nx=(gx+cell/2)/pw-0.5; ny=(gy+cell/2)/phh
+            inside=abs(nx)<0.22+0.06*ny and 0.25<ny<0.92; coffee=inside and ny>0.92-0.67*lvl
+            g=150 if inside and not coffee else (55 if coffee else 30+int(30*ny))
+            d.rectangle([px0+gx,py0+gy,px0+gx+cell-1,py0+gy+cell-1],fill=(g,g,g,255))
+    _tc(d,fx+fw//2,fy+fh+int(14*S),'İLK WEB KAMERASI · 1991',FM(26*S),ORANGE+(220,))
+
+def sc_solucan(d,ph):  # yayılan solucan: ağ düğümlerine adım adım bulaşma
+    rg=np.random.default_rng(11); N=26 if VERT else 34
+    xs=rg.uniform(0.08,0.92,N)*W; ys=TOP+int(80*S)+rg.uniform(0,1,N)*(GY-TOP-int(110*S))
+    E=[]
+    for i in range(N):
+        dd=np.hypot(xs-xs[i],ys-ys[i])
+        for j in np.argsort(dd)[1:3]:
+            if (int(j),i) not in E: E.append((i,int(j)))
+    seen={0}  # bağlı graf: en yakın ziyaret edilmemiş düğümü ekle (Prim)
+    while len(seen)<N:
+        a,b=min(((a,b) for a in seen for b in range(N) if b not in seen),key=lambda e:math.hypot(xs[e[0]]-xs[e[1]],ys[e[0]]-ys[e[1]]))
+        if (a,b) not in E and (b,a) not in E: E.append((a,b))
+        seen.add(b)
+    dist=[-1]*N; dist[0]=0; q=[0]; adj={i:[] for i in range(N)}
+    for a,b in E: adj[a].append(b); adj[b].append(a)
+    while q:
+        a=q.pop(0)
+        for b in adj[a]:
+            if dist[b]<0: dist[b]=dist[a]+1; q.append(b)
+    mx=max(dist)+1; u=_u(ph); prog=u/0.8*mx; fade=1.0 if u<0.85 else max(0.0,1-(u-0.85)/0.15)
+    for a,b in E:
+        inf=dist[a]>=0 and dist[b]>=0 and max(dist[a],dist[b])<=prog
+        d.line([xs[a],ys[a],xs[b],ys[b]],fill=(ORANGE+(int(150*fade)+40,)) if inf else GREEN+(50,),width=2)
+        if dist[a]>=0 and dist[b]>=0 and dist[a]!=dist[b]:  # kenar boyunca ilerleyen paket
+            s0,s1=(a,b) if dist[a]<dist[b] else (b,a); f=prog-dist[s0]
+            if 0<f<1 and fade>0.5:
+                px,py=xs[s0]+(xs[s1]-xs[s0])*f, ys[s0]+(ys[s1]-ys[s0])*f; d.ellipse([px-6*S,py-6*S,px+6*S,py+6*S],fill=ORANGE+(255,))
+    for i in range(N):
+        inf=0<=dist[i]<=prog; r=(14 if i else 20)*S
+        col=(ORANGE+(int(230*fade)+25,)) if inf else GREEN+(170,)
+        d.rectangle([xs[i]-r,ys[i]-r*0.7,xs[i]+r,ys[i]+r*0.7],fill=(16,22,20,255),outline=col,width=3)
+        if inf and fade>0.3: rings(d,xs[i],ys[i],ph*2+i,60*S,ORANGE,2,2)
+    n_inf=sum(1 for v in dist if 0<=v<=prog) if fade>0.5 else 0
+    _tc(d,W//2,TOP+int(4*S),f'BULAŞAN SİSTEM: {n_inf}/{N}',FM(32*S),ORANGE+(230,))
+
+def sc_hata404(d,ph):  # 404: tarayıcı penceresi, titreyen kod, kopuk bağlantı zinciri
+    bx,by,bw,bh=int(W*0.10),TOP+int(30*S),int(W*0.80),int((GY-TOP)*0.82)
+    d.rounded_rectangle([bx,by,bx+bw,by+bh],int(14*S),fill=(12,16,15,255),outline=GREEN+(160,),width=3)
+    d.rectangle([bx,by+int(50*S),bx+bw,by+int(52*S)],fill=GREEN+(80,))
+    for k,c in enumerate(((255,90,80),(233,180,71),(0,255,156))): d.ellipse([bx+int((22+k*30)*S),by+int(16*S),bx+int((40+k*30)*S),by+int(34*S)],fill=c+(200,))
+    d.rounded_rectangle([bx+int(130*S),by+int(12*S),bx+bw-int(24*S),by+int(38*S)],int(8*S),fill=(22,30,27,255))
+    d.text((bx+int(146*S),by+int(14*S)),'http://info.cern.ch/sayfa-yok',font=FM(20*S),fill=GREEN+(160,))
+    cx,cy=bx+bw//2,by+int(bh*0.42); fs=FM(200*S)
+    gl=int(10*S*math.sin(ph*7)) if math.sin(ph*3)>0.6 else 0  # ara sıra glitch kayması
+    _tc(d,cx-gl,cy-int(110*S),'404',fs,(255,60,50,110)); _tc(d,cx+gl,cy-int(110*S),'404',fs,(0,180,255,110)); _tc(d,cx,cy-int(110*S),'404',fs,ORANGE+(240,))
+    _tc(d,cx,cy+int(120*S),'Not Found · Sayfa bulunamadı',FM(30*S),GREEN+(200,))
+    ly=by+bh-int(44*S); sp=int(10+16*abs(math.sin(ph)))*S  # kopuk zincir halkaları
+    for side in (-1,1):
+        for k in range(3):
+            x=cx+side*(sp+int(30*S)+k*int(62*S)); d.ellipse([x-30*S,ly-16*S,x+30*S,ly+16*S],outline=GREEN+(200,),width=max(3,int(5*S)))
+    for k in range(4):
+        u=(_u(ph)+k/4)%1.0; d.line([cx,ly,cx+int(40*S*math.cos(k*1.57+0.6)*u),ly+int(40*S*math.sin(k*1.57+0.6)*u)],fill=ORANGE+(int(220*(1-u)),),width=3)
+
+def sc_buzdagi(d,ph):  # buzdağı: yüzey web / derin web / karanlık web katmanları
+    wl=TOP+int((GY-TOP)*0.30); cx=W//2; s=S*(1.15 if VERT else 1.0)
+    d.rectangle([0,wl,W,GY+int(60*S)],fill=(6,18,26,255))
+    bands=[(wl,int(wl+(GY-wl)*0.40),(8,26,38)),(int(wl+(GY-wl)*0.40),GY+int(60*S),(4,10,16))]
+    for a,b,c in bands: d.rectangle([0,a,W,b],fill=c+(255,))
+    bob=int(6*S*math.sin(ph))
+    tip=[(cx-150*s,wl+bob),(cx-70*s,wl-120*s+bob),(cx-20*s,wl-150*s+bob),(cx+40*s,wl-110*s+bob),(cx+150*s,wl+bob)]
+    d.polygon(tip,fill=(225,240,245,255),outline=(255,255,255,255))
+    dep=GY+int(40*S)-wl
+    body=[(cx-150*s,wl+bob),(cx+150*s,wl+bob),(cx+330*s,wl+dep*0.30+bob),(cx+400*s,wl+dep*0.62+bob),(cx+240*s,wl+dep*0.95+bob),(cx,wl+dep+bob),(cx-260*s,wl+dep*0.92+bob),(cx-410*s,wl+dep*0.58+bob),(cx-320*s,wl+dep*0.26+bob)]
+    d.polygon(body,fill=(80,140,165,120),outline=(150,210,230,200))
+    pts=[(x,wl+int(8*S*math.sin(x/(70*S)+ph*2))) for x in range(0,W+20,20)]
+    d.line(pts,fill=(0,180,255,200),width=max(2,int(4*S)))
+    _tc(d,cx+int(330*s),wl-int(80*s),'YÜZEY WEB ~%4',FM(28*S),(255,255,255,235))
+    lab=[(int(wl+dep*0.22),'DERİN WEB  ~%90',(150,210,230)),(int(wl+dep*0.66),'KARANLIK WEB',ORANGE)]
+    for y,t,c in lab: _tc(d,cx,y,t,FM(30*S),c+(235,))
+    for k in range(6):  # derinliğe inen ışık noktaları
+        u=(_u(ph)+k/6)%1.0; x=cx+int((k-2.5)*90*S); y=wl+int(dep*u)
+        d.ellipse([x-5*S,y-5*S,x+5*S,y+5*S],fill=(GREEN if y<wl+dep*0.6 else ORANGE)+(int(200*math.sin(math.pi*u)),))
+
+
 SC={'arac':sc_arac,'operasyon':sc_operasyon,'haritalama':sc_haritalama,'hedef':sc_hedef,'hacker':sc_hacker,
     'korunma':sc_korunma,'yorum':sc_yorum,'kapanis':sc_kapanis,'dron':sc_dron,'avcidron':sc_avcidron,
     'jet':sc_jet,'fabrika':sc_fabrika,'kure':sc_kure,'usb':sc_usb,'fidye':sc_fidye,'kripto':sc_kripto,
-    'telefon':sc_telefon,'sebeke':sc_sebeke}
+    'telefon':sc_telefon,'sebeke':sc_sebeke,
+    'kablo':sc_kablo,'veri':sc_veri,'webkamera':sc_webkamera,'solucan':sc_solucan,'hata404':sc_hata404,'buzdagi':sc_buzdagi}
 fn=SC[name]
+def frame(ph):
+    ov=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(ov)
+    field(d,ph); fn(d,ph)
+    return Image.alpha_composite(base.convert('RGBA'),ov).convert('RGB')
+if out.lower().endswith('.png'):
+    frame(2*math.pi*0.3).save(out); print('kare ok:',name); sys.exit(0)
 ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),
  '-i','-','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p',out],stdin=subprocess.PIPE)
 for fi in range(NF):
-    ph=2*math.pi*fi/NF; ov=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(ov)
-    field(d,ph); fn(d,ph)
-    ff.stdin.write(Image.alpha_composite(base.convert('RGBA'),ov).convert('RGB').tobytes())
+    ff.stdin.write(frame(2*math.pi*fi/NF).tobytes())
 ff.stdin.close(); ff.wait(); print('sahne ok:',name)
