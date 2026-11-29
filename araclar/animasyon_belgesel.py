@@ -78,7 +78,9 @@ head=('[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapSt
  'Style: Sek,DejaVu Sans Mono,30,&H004784E9,&H000000FF,&H00141917,&H00000000,-1,0,0,0,100,100,1,0,1,0,0,7,360,60,42,0\n\n'
  '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n')
 L=[head]; fad='{\\fad(220,220)}'
-for a,b,tt in spans: L.append(f'Dialogue: 0,{at(a)},{at(b)},Sek,,0,0,0,,{fad}{re.sub(r" ?\\(HOOK\\)","",tt).replace("—","-")}')
+for a,b,tt in spans:
+    tt=re.sub(r' ?\(HOOK\)','',tt).replace('—','-')  # "(HOOK)" etiketi ekrana yazılmaz
+    L.append(f'Dialogue: 0,{at(a)},{at(b)},Sek,,0,0,0,,{fad}{tt}')
 for a,b,tx in cues: L.append(f'Dialogue: 1,{at(a)},{at(b)},Narr,,0,0,0,,{fad}{wrap(tx)}')
 open(os.path.join(out,'sub.ass'),'w',encoding='utf-8').write('\n'.join(L)+'\n')
 
