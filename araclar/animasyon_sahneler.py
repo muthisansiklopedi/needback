@@ -239,10 +239,72 @@ def sc_sebeke(d,ph):  # elektrik şebekesi: direkler + sönen ışıklar (blacko
         for wy in (GY-62,GY-38):
             for wx in (x+14,x+42): d.rectangle([wx,wy,wx+16,wy+18],fill=col)
 
+def sc_kablo(d,ph):  # okyanus altı fiber optik kablo
+    for i in range(3):
+        yy=200+i*44; pts=[(x,yy+int(10*math.sin(ph+x/170+i))) for x in range(0,W+40,40)]; d.line(pts,fill=(0,255,156,26),width=2)
+    sb=GY+30; floor=[(x,sb+int(20*math.sin(x/150+ph))) for x in range(0,W+40,40)]; d.line(floor,fill=GREEN+(80,),width=3)
+    cy=GY-20; d.line([0,cy,W,cy],fill=GREEN+(170,),width=9); d.line([0,cy,W,cy],fill=(12,16,15,255),width=2)
+    for k in range(9):
+        x=int(((ph/(2*math.pi))*W+k*W/9)%W); d.ellipse([x-8,cy-8,x+8,cy+8],fill=ORANGE+(230,))
+    for fx,fy,sp in [(int(W*0.22),int(H*0.28),1),(int(W*0.72),int(H*0.24),-1)]:
+        bx=int(fx+sp*70*math.sin(ph))
+        d.polygon([(bx,fy),(bx-34*sp,fy-16),(bx-34*sp,fy+16)],fill=(14,19,17,255),outline=GREEN+(120,))
+        d.polygon([(bx-34*sp,fy),(bx-52*sp,fy-13),(bx-52*sp,fy+13)],fill=(14,19,17,255),outline=GREEN+(120,))
+
+def sc_veri(d,ph):  # veri merkezi: sunucu rafları + yanıp sönen ledler
+    for i in range(5):
+        x=int(W*0.10)+i*int(W*0.17); top=int(H*0.20)
+        d.rectangle([x,top,x+150,GY],fill=(14,19,17,255),outline=GREEN+(110,))
+        for yy in range(top+16,GY-10,30):
+            on=((i+(yy//30)+int((ph/(2*math.pi))*6))%3==0); col=ORANGE if on else GREEN
+            d.rectangle([x+16,yy,x+134,yy+18],fill=(10,14,13,255),outline=GREEN+(50,)); d.ellipse([x+124,yy+5,x+132,yy+13],fill=col+(220,))
+    ground(d)
+
+def sc_kamera(d,ph):  # ilk web kamerası + kahve makinesi
+    ground(d); kx=int(W*0.62)
+    d.rectangle([kx,GY-160,kx+150,GY],fill=(16,22,20,255),outline=GREEN+(140,))
+    d.rectangle([kx+22,GY-76,kx+128,GY-12],fill=(10,14,13,255),outline=ORANGE+(160,))
+    lvl=int(44+10*math.sin(ph)); d.rectangle([kx+26,GY-12-lvl,kx+124,GY-12],fill=ORANGE+(150,))
+    cx=int(W*0.30)
+    d.line([cx,GY,cx-44,GY-10],fill=GREEN+(160,),width=4); d.line([cx,GY,cx+44,GY-10],fill=GREEN+(160,),width=4); d.line([cx,GY,cx,GY-160],fill=GREEN+(160,),width=4)
+    d.rectangle([cx-34,GY-204,cx+76,GY-150],fill=(16,22,20,255),outline=GREEN+(160,))
+    d.ellipse([cx+44,GY-192,cx+94,GY-162],fill=(10,14,13,255),outline=ORANGE+(200,),width=3)
+    bl=int(120+120*abs(math.sin(ph*2))); d.ellipse([cx-26,GY-196,cx-10,GY-180],fill=ORANGE+(bl,))
+    d.line([cx+94,GY-177,kx+40,GY-120],fill=(233,132,71,80),width=2)
+
+def sc_solucan(d,ph):  # yayılan solucan: ağda bulaşma
+    rng2=np.random.default_rng(11); N=16
+    xs=rng2.uniform(0.1,0.9,N)*W; ys=rng2.uniform(0,1,N)*(GY-220)+200
+    for i in range(N):
+        for j in range(i+1,N):
+            if (xs[i]-xs[j])**2+(ys[i]-ys[j])**2<300**2: d.line([xs[i],ys[i],xs[j],ys[j]],fill=GREEN+(40,),width=1)
+    inf=(ph/(2*math.pi))
+    for i in range(N):
+        bad=(i/N)<inf; col=ORANGE if bad else GREEN; r=9 if bad else 5
+        if bad: d.ellipse([xs[i]-r-7,ys[i]-r-7,xs[i]+r+7,ys[i]+r+7],outline=ORANGE+(80,),width=2)
+        d.ellipse([xs[i]-r,ys[i]-r,xs[i]+r,ys[i]+r],fill=col+(230,))
+
+def sc_dort04(d,ph):  # 404 tarayıcı penceresi
+    bx,by,bw,bh=int(W*0.22),int(H*0.18),int(W*0.56),int(H*0.42)
+    d.rectangle([bx,by,bx+bw,by+bh],fill=(14,19,17,255),outline=GREEN+(140,)); d.rectangle([bx,by,bx+bw,by+46],fill=(26,32,29,255))
+    for i,c in enumerate((ORANGE,GREEN,GREEN)): d.ellipse([bx+22+i*30,by+16,bx+40+i*30,by+34],fill=c+(220,))
+    g=int(180+60*abs(math.sin(ph*1.5))); d.text((bx+bw/2-130,by+100),'404',font=F(130),fill=ORANGE+(g,))
+    d.text((bx+bw/2-200,by+250),'Sayfa bulunamadı',font=F(44),fill=GREEN+(180,))
+
+def sc_buzdagi(d,ph):  # buzdağı: görünen web vs derin/karanlık ağ
+    wl=int(H*0.32); d.line([0,wl,W,wl],fill=GREEN+(70,),width=2); cx=int(W*0.5)
+    d.polygon([(cx,wl-100),(cx-100,wl),(cx+100,wl)],fill=(20,26,24,255),outline=GREEN+(180,))
+    d.polygon([(cx-100,wl),(cx+100,wl),(cx+250,GY+120),(cx-250,GY+120)],fill=(12,16,15,255),outline=GREEN+(120,))
+    d.text((cx+120,wl-80),'Görünen Web',font=F(32),fill=GREEN+(200,))
+    d.text((cx+170,wl+130),'Derin / Karanlık Ağ',font=F(32),fill=ORANGE+(200,))
+    for i in range(3):
+        yy=wl+150+i*130; d.line([cx-220,yy,cx+220,yy],fill=GREEN+(26,),width=1)
+
 SC={'arac':sc_arac,'operasyon':sc_operasyon,'haritalama':sc_haritalama,'hedef':sc_hedef,'hacker':sc_hacker,
     'korunma':sc_korunma,'yorum':sc_yorum,'kapanis':sc_kapanis,'dron':sc_dron,'avcidron':sc_avcidron,
     'jet':sc_jet,'fabrika':sc_fabrika,'kure':sc_kure,'usb':sc_usb,'fidye':sc_fidye,'kripto':sc_kripto,
-    'telefon':sc_telefon,'sebeke':sc_sebeke}
+    'telefon':sc_telefon,'sebeke':sc_sebeke,'kablo':sc_kablo,'veri':sc_veri,'kamera':sc_kamera,
+    'solucan':sc_solucan,'dort04':sc_dort04,'buzdagi':sc_buzdagi}
 fn=SC[name]
 ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),
  '-i','-','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p',out],stdin=subprocess.PIPE)
